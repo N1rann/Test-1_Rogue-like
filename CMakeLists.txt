@@ -5,6 +5,10 @@ project(MySDL3Project CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+if(MSVC)
+    add_compile_options(/utf-8)
+endif()
+
 # 1. SDL3パッケージを検索
 find_package(SDL3 REQUIRED CONFIG)
 

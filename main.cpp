@@ -8,7 +8,7 @@ int main(int argc, char* argv[]){
     }
 
     SDL_Window* window = SDL_CreateWindow(
-        "how",
+        "テスト",
         800,600,
         SDL_WINDOW_RESIZABLE
     );
