@@ -1,51 +1,93 @@
-#include<iostream>
-#include<SDL3/SDL.h>
-//#include<nlohmann/json.hpp>
+#include <SDL3/SDL.h>
+#include <SDL3_ttf/SDL_ttf.h>
+#include "game_state.hpp"
+#include "title.hpp"
 
-int main(int argc, char* argv[]){
-    if(!SDL_Init(SDL_INIT_VIDEO)){
-        std::cerr << "what" << SDL_GetError() << "\n";
+int main(int argc, char* argv[]) {
+    (void)argc;
+    (void)argv;
+
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        SDL_Log("SDL_Init failed: %s", SDL_GetError());
         return 1;
     }
 
-    struct Conf_Window
+    if (!TTF_Init()) {
+        SDL_Log("TTF_Init failed: %s", SDL_GetError());
+        SDL_Quit();
+        return 1;
+    }
+
+    constexpr int kWidth{1280};
+    constexpr int kHeight{720};
+
+    SDL_Window* window = SDL_CreateWindow("MySDLGame", kWidth, kHeight, 0);
+    if (!window) {
+        SDL_Log("SDL_CreateWindow failed: %s", SDL_GetError());
+        TTF_Quit();
+        SDL_Quit();
+        return 1;
+    }
+
+    SDL_Renderer* renderer = SDL_CreateRenderer(window, nullptr);
+    if (!renderer) {
+        SDL_Log("SDL_CreateRenderer failed: %s", SDL_GetError());
+        SDL_DestroyWindow(window);
+        TTF_Quit();
+        SDL_Quit();
+        return 1;
+    }
+
     {
-        /* data */
-        const char* title;
-        int w;
-        int h;
-    };
+        GameState state{GameState::Title};
+        TitleScene title_scene{renderer, TitleConfig{
+            .font_path = "assets/font.ttf",
+            .font_size = 36.0f,
+            .screen_width = kWidth,
+            .screen_height = kHeight
+        }};
 
-    Conf_Window config = {
-        .title = "テスト",
-        .w = 800,
-        .h = 600,
-    };
-    
-    SDL_Window* window = SDL_CreateWindow(
-        config.title,
-        config.w,
-        config.h,
-        SDL_WINDOW_RESIZABLE
-    );
-    SDL_SetWindowPosition(
-        window,
-        SDL_WINDOWPOS_CENTERED,
-        SDL_WINDOWPOS_CENTERED
-    );
+        if (!title_scene.is_valid()) {
+            SDL_DestroyRenderer(renderer);
+            SDL_DestroyWindow(window);
+            TTF_Quit();
+            SDL_Quit();
+            return 1;
+        }
 
-    bool running = true;
-    while(running){
-        SDL_Event ev;
-        while(SDL_PollEvent(&ev)){
-            if(ev.type==SDL_EVENT_QUIT){
-                running = false;
+        while (state != GameState::Quit) {
+            SDL_Event event{};
+            while (SDL_PollEvent(&event)) {
+                if (event.type == SDL_EVENT_QUIT) {
+                    state = GameState::Quit;
+                    break;
+                }
+
+                if (state == GameState::Title) {
+                    title_scene.handle_event(event, state);
+                } else if (state == GameState::Playing) {
+                    if (event.type == SDL_EVENT_KEY_DOWN &&
+                        !event.key.repeat &&
+                        event.key.scancode == SDL_SCANCODE_ESCAPE) {
+                        state = GameState::Title;
+                    }
+                }
             }
+
+            if (state == GameState::Title) {
+                title_scene.render(renderer);
+            } else if (state == GameState::Playing) {
+                SDL_SetRenderDrawColor(renderer, 25, 80, 50, 255);
+                SDL_RenderClear(renderer);
+            }
+
+            SDL_RenderPresent(renderer);
         }
     }
 
+    SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
+    TTF_Quit();
     SDL_Quit();
-
     return 0;
 }
