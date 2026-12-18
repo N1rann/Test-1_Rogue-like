@@ -2,16 +2,24 @@
 #include <SDL3_ttf/SDL_ttf.h>
 #include "game_state.hpp"
 #include "title.hpp"
+#include "setting.hpp"
 
 int main(int argc, char* argv[]) {
     (void)argc;
     (void)argv;
 
+    IniData ini;
+    ini["Audio"]["master_volume"] = "80";
+    ini["Audio"]["bgm_enabled"]   = "1";
+    ini["Display"]["text_speed"]  = "2";
+
+    save_ini("config.ini", ini, "Game Settings");
+
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         SDL_Log("SDL_Init failed: %s", SDL_GetError());
         return 1;
     }
-
+    
     if (!TTF_Init()) {
         SDL_Log("TTF_Init failed: %s", SDL_GetError());
         SDL_Quit();
