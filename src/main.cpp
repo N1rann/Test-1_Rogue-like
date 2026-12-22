@@ -1,13 +1,12 @@
 #include <SDL3/SDL.h>
 #include <SDL3_ttf/SDL_ttf.h>
+#include "Game.h"
 #include "game_state.hpp"
 #include "title.hpp"
 #include "setting.hpp"
 
 int main(int argc, char* argv[]) {
-    (void)argc;
-    (void)argv;
-
+    Game* game = new Game();
     IniData ini;
     ini["Audio"]["master_volume"] = "80";
     ini["Audio"]["bgm_enabled"]   = "1";
@@ -15,21 +14,11 @@ int main(int argc, char* argv[]) {
 
     save_ini("config.ini", ini, "Game Settings");
 
-    if (!SDL_Init(SDL_INIT_VIDEO)) {
-        SDL_Log("SDL_Init failed: %s", SDL_GetError());
-        return 1;
-    }
-    
-    if (!TTF_Init()) {
-        SDL_Log("TTF_Init failed: %s", SDL_GetError());
-        SDL_Quit();
-        return 1;
-    }
-
+    game->Init();
     constexpr int kWidth{1280};
     constexpr int kHeight{720};
 
-    SDL_Window* window = SDL_CreateWindow("MySDLGame", kWidth, kHeight, 0);
+    SDL_Window* window = SDL_CreateWindow("Niran's Rogue-Like", kWidth, kHeight, 0);
     if (!window) {
         SDL_Log("SDL_CreateWindow failed: %s", SDL_GetError());
         TTF_Quit();
@@ -95,7 +84,7 @@ int main(int argc, char* argv[]) {
 
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
-    TTF_Quit();
-    SDL_Quit();
+    game->Shutdown();
+    delete game;
     return 0;
 }

@@ -8,10 +8,53 @@
 
 namespace fs = std::filesystem;
 
+//以下はiniファイル読み取り操作に関連する操作
+namespace{
+    std::string trim(std::string_view sv){
+        while(!sv.empty() && std::isspace(static_cast<unsigned char>(sv.front()))){
+            sv.remove_prefix(1);
+        }
+        while(!sv.empty() && std::isspace(static_cast<unsigned char>(sv.back()))){
+            sv.remove_prefix(1);
+        }
+        return std::string(sv);
+    }
+    void strip_comment(std::string& line){
+        const std::size_t pos = line.find_first_not_of(";#");
+        if(pos != std::string::npos){
+            line.erase(pos);
+        }
+    }
+}
+
+bool load_ini(const fs::path& path, IniData& out){
+    std::ifstream ifs(path);
+    if(!ifs.is_open()){
+        return false;
+    }
+
+    out.clear();
+    std::string current_section;
+    std::string line;
+
+    while(std::getline(ifs, line)){
+        if(!line.empty() && line.back() == '\r'){
+            line.pop_back();
+        }
+
+        strip_comment(line);
+        const std::string trimmed = trim(line);
+        if(trimmed.empty()){
+            continue;
+        }
+    }
+    return true;
+}
+
 bool save_ini(
     const std::filesystem::path& path,
     const IniData& data,
-    const std::string& header_comment 
+    const std::string& header_comment
 ) {
     fs::path tmp_path = path;
     tmp_path += ".tmp";
@@ -73,6 +116,8 @@ bool save_ini(
     }
 
     std::error_code ec;
+    //ここでは、rename関数を用いて新しいファイルを置き換えている。
+    //一時的にテンプレートで保存しておき、問題なく出力を完了した時に置き換える仕組みになっている。
     fs::rename(tmp_path, path, ec);
     if(ec){
         fs::remove(path, ec);
